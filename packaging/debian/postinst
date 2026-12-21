@@ -1,0 +1,25 @@
+#!/bin/sh
+set -eu
+[ "$1" = configure ] || exit 0
+root=/var/lib/bch-mining-stack
+getent group bch-mining-ipc >/dev/null || addgroup --system bch-mining-ipc
+install -d -m 0755 "$root"
+for name in core web; do
+    user=bch-mining-$name
+    getent passwd "$user" >/dev/null || adduser --system --group --no-create-home --home /nonexistent --shell /usr/sbin/nologin "$user"
+    install -d -o "$user" -g "$user" -m 0700 "$root/$name"
+done
+install -d -g bch-mining-ipc -m 0750 "$root/shared" /etc/bch-mining-stack
+install -d -o bch-mining-core -g bch-mining-ipc -m 0750 /run/bch-mining-stack
+/usr/bin/bch-mining-stack initialize
+for f in /etc/bch-mining-stack/bootstrap.toml "$root/shared/control.key"; do
+    chown root:bch-mining-ipc "$f"
+    chmod 0640 "$f"
+done
+if [ -d /run/systemd/system ]; then systemctl daemon-reload; fi
+for service in bch-mining-core.service bch-mining-web.service; do
+    if [ -z "${2:-}" ]; then deb-systemd-helper enable "$service"; fi
+    if [ -d /run/systemd/system ] && systemctl is-enabled --quiet "$service"; then
+        deb-systemd-invoke start "$service"
+    fi
+done

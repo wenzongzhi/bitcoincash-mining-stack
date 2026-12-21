@@ -1,20 +1,9 @@
-$Root = $PSScriptRoot
-
-$RuntimeDir = Join-Path $Root "runtime"
-
-if (-not (Test-Path $RuntimeDir)) {
-    New-Item -ItemType Directory -Path $RuntimeDir | Out-Null
+$ErrorActionPreference = 'Stop'
+Set-Location -LiteralPath $PSScriptRoot
+$env:PYTHONPATH = "$PSScriptRoot\src;$PSScriptRoot\.work\core"
+python -m bch_mining_stack --dev-dir .work/dev initialize
+if ($LASTEXITCODE -ne 0) { throw 'Install dependencies and run python scripts/core.py first.' }
+foreach ($component in 'core','web') {
+    Start-Process -WindowStyle Hidden -FilePath python -ArgumentList '-m','bch_mining_stack','--dev-dir','.work/dev',$component -WorkingDirectory $PSScriptRoot -PassThru
 }
-
-$env:BCH_RUNTIME_STATUS_FILE =
-    Join-Path $RuntimeDir "runtime_status.json"
-
-$env:DASHBOARD_HOST = "0.0.0.0"
-
-Start-Process python `
-    -ArgumentList "bitcoincash_stratum_proxy.py" `
-    -WorkingDirectory (Join-Path $Root "bitcoincash-stratum-proxy")
-
-Start-Process python `
-    -ArgumentList "run.py" `
-    -WorkingDirectory (Join-Path $Root "python-service-dashboard")
+Write-Output 'Development only. See README for token generation and shutdown.'

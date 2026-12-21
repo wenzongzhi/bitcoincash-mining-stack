@@ -2,3 +2,10 @@ runtime/
 __pycache__/
 *.pyc
 .venv/
+.work/
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+*.egg-info/
+*.db*

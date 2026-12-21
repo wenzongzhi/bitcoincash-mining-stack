@@ -1,0 +1,22 @@
+[Unit]
+Description=BCH Mining Stack web
+After=network.target
+
+[Service]
+Type=simple
+User=bch-mining-web
+Group=bch-mining-web
+SupplementaryGroups=bch-mining-ipc
+ExecStart=/usr/bin/bch-mining-stack web
+Restart=on-failure
+RestartSec=5s
+TimeoutStopSec=45s
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/bch-mining-stack/web
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,53 @@
+# v1.0.0 预发布验证
+
+本机 Windows x64，Python 3.12.6，2026-12-21 开始。全部模拟节点仅绑定回环，未接触生产 RPC、真实钱包或在用矿机。基线提交见 design-adjustments.md。
+
+## M0
+
+* 独立 main 归档加本机 test，python -B -m unittest discover -s test -v，58 项中 57 通过，test_client_message_uses_standard_notification_shape 因缺少 send_client_message 报错。原 test 未纳入上游提交。
+* Dashboard main 归档及 Stack 内嵌 Dashboard 分别 python -B -m pytest -q -p no:cacheprovider，3/3、4/4 通过，各有一条 warning，退出时另有 pyreadline3 析构 WinError，pytest 退出 0。
+* 原协议行为包括错误码 21 stale、22 重复，先看当前连接难度再判区块，旧任务被 clean 清空，worker 未绑定，地址回退。后四项会造成归属和候选风险，按 02 修正。
+* 回环 fake BCHN 对原版 GBT/submitblock 测试通过，固定原版空块/含交易、workid、字节序、版本位和合成地址输出为独立代理 test/vectors.json。
+
+## M1
+
+独立代理 00115d97，unittest discover -s test，31/31 通过，含移植的 26 项算法向量及五组协议、故障、网络、候选集成测试。不是原 58 项逐一重跑。Windows 11 build 26300，Intel Family 6 Model 165，8 逻辑 CPU，默认 1 s 探测，回环模拟节点，20 个真实 TCP 客户端，连续 100 次同高度换 tip。修改 fake tip 至全部客户端读取 clean notify，P50 1.047 s，P95 1.078 s，max 1.094 s。未测实际 BCHN、ASIC 和网络传播。
+
+## M2
+
+python -m pytest -q --tb=short，4/4 组通过（9.95 s）。控制 token、RPC 认证失败、明确 IBD 后恢复、revision 冲突和幂等、停止后应用、端口占用、候选启动注入 RPC 失败并回滚、切 Chipnet、重名双会话、地址等价、锁住 stats 写事务时提交候选、重组及算力清零、重启恢复、拒绝新 schema。注入 RUNNING 行模拟崩溃，不等于真实断电。Starlette TestClient 兼容警告和本机 pyreadline3 析构消息。长时间背压、真实磁盘满及断电待验收。
+
+## M3
+
+python -m pytest -q，累计 7/7 组通过（19.88 s）。同 M2 警告。node --check 两份脚本通过。Playwright 1.56.0 / Chrome 158.0.8127.108 首测失败，Windows MIME 推断 .js 为 text/plain，修正后 tests/browser_e2e.py 通过。临时目录、三个回环 HTTP listener、fake BCHN，向导连接检查、设置、恢复、登录、概览、TCP 模拟矿工连接、390×844 地址查询及无横向溢出。尚未验证实际断电及手机系统。
+
+## M4
+
+Windows x64 原生 3.12.6，pip --require-hashes + pip check 成功。首次发现缺少 sniffio，补锁重测。代理 31/31，Stack 8/8（20.27 s），含受控目录、旧 code 作废、运行锁和 SQLite 备份完整性。PyInstaller 6.21.0 onedir、--version、--help、self-test（资源、三 DB、Argon2、三 HTTP listener 和模拟 Regtest RPC）通过。tzdata hidden import 警告，应用只用 UTC。WinSW 2.12.0 x64 取自官方发布并锁定下载摘要，Inno Setup 6.4.3 使用 NuGet Tools.InnoSetup，ISCC Authenticode Valid。Windows 安装器编译成功，未签名，未在当前机器安装。Bash -n 检查构建及四个维护脚本，PowerShell AST 检查三个脚本，Workflow YAML 解析通过。无 Docker、可用 WSL 或原生 Debian 环境，两种 DEB 未生成。正式 CI、三目标 PKG-01–08（安装、升级、系统 ACL、服务重启和卸载等）仍待验收。
+
+## M5 · 2026-12-22（本机时间）
+
+真实 Windows BCHN 双节点，仅用临时 Regtest 数据目录、一次性本机 RPC cookie、合成矿工地址和回环 TCP。首次使用单节点时 GBT 返回 -9（无对等连接）。补上第二个只监听回环的临时节点后重测。下载 ZIP 对照发布摘要，未独立验证 GPG 身份。
+
+| 运行版本 | 高度 106，只有 Coinbase | 高度 107，含一笔普通交易 |
+|---|---|---|
+| [29.2.0](https://github.com/bitcoin-cash-node/bitcoin-cash-node/releases/tag/v29.2.0) | 2c84d461b960d6df8f608bd862d5edf43a5a62e0c09fe76224b7cf8f31c28ccf | 08374278a46119092c4cbd58b6af62af4503e7092a39c8104d1c0ab4203919b8 |
+| [29.2.1 upgrade2027_temp](https://download.bitcoincashnode.org/misc/builds/upgrade2027_temp/) | 7cd615d524453c70aa47de625ffe084c1cbd4f5696e2a4447d99dc537fff4d81 | 71293c94591dac3d764d24a54a1fc0ace18cff8817d0bff51787b303652fcf28 |
+
+* 29.2.0 Windows ZIP SHA256 764ad61419a541148bc501ffd187c619eafea3b2e3f9c3a85e8db9550652b599。预览版 ZIP SHA256 5403829f2e37b59dcfb2d439c2ccca4912bb9a06f6a8f7bbc2c5c44f7bd39b16，与官方临时目录两份校验清单匹配。
+* 两版 tests/regtest.py 均通过。先用临时钱包生成 105 块，再通过 Stratum 连接，测试两组不同的 Regtest 脚本。逐块以 getblock 确认 active、交易数、txid、实际 Coinbase 首个输出 scriptPubKey。对第 107 块 invalidateblock 后重查，孤块为 1。重启 Manager 后 blocks_found 仍为 2，历史 best 恢复，旧连接为 0。临时链销毁，哈希仅供核对该次运行。
+* 29.2.0 加 --latency，默认 tip_poll_s=1，模板刷新 5 s，单个 TCP 客户端，100 次生成新区块。每次从发起 generatetoaddress 到收到对应 tip 的 clean notify（包含节点生成时间），P95 1.078 s、最大 1.094 s，满足本机此工况 2 秒目标。与 M1 相同主机，两轮统计恰好相同，按原始进程输出记录。未计量 ASIC 固件响应。
+* 补测 tests/test_processes.py 1/1 通过（26.62 s）。子进程强制退出 Web，矿工 ping 成功；重开 Web，强制退出 Core，Public 转 OFFLINE；Core 恢复运行，手工 Stop 后再杀进程重开仍 STOPPED。未执行真实 OS 重启。
+
+### 发布门槛
+
+| SRS | 已有证据与待验收内容 |
+|---|---|
+| AT-01、20 | 已编译 Windows 包，三平台干净安装、升级、权限和卸载待验收 |
+| AT-02–04 | 回环 RPC 认证失败、错链、IBD、重复设置、PENDING 恢复已测。设置竞争、设置期间断电仍待验收 |
+| AT-05–09 | 模拟客户隔离、错误 worker、等价地址、重复会话、无历史、浏览器查询；两台真实 ASIC 并发待验收 |
+| AT-10–14 | 路由隔离、CSRF、错误 token、限流、revision、端口回滚、密码变更、进程终止已测。真实系统服务恢复、应用中掉电待验收 |
+| AT-15–19 | 回环故障、同高换 tip、难度边界、重复及过期、两个版本 Regtest 接受区块和重组、模拟网络切换。真实多网长跑待验收 |
+| AT-21–23 | 未取得现场固件配置、Pi 3B+、可用 Chipnet ASIC 或正式 2027 激活节点。NerdQaxe、Avalon Nano 3/3S、Bitaxe、可选 Antminer/Whatsminer、72 h RSS≤256 MiB 和 CPU/磁盘/拒绝率、Chipnet payout、升级边界全部待验收。SQLite 写锁测试不代表磁盘耗尽。 |
+
+结论为 PRE-RELEASE。未发布 Git 标签或 Release，未修改现场节点、矿机或系统服务。

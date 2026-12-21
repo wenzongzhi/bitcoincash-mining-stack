@@ -1,0 +1,9 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bitcoin Cash · Solo mining</title><link rel="stylesheet" href="/style.css"><script defer src="/public.js"></script></head>
+<body><main class="container">
+<header><div><p class="eyebrow">BITCOIN CASH &nbsp; / &nbsp; SOLO MINING</p><h1>Pool dashboard</h1><div id="updated" class="muted"></div></div><span id="state" class="state unknown">Connecting</span></header>
+<section id="pool" class="metrics"></section>
+<section class="grid"><article class="card"><h2>Connect a miner</h2><code id="endpoint"></code><p>Username &nbsp; <code>&lt;BCH address&gt;.worker</code><br>Password &nbsp; <code>x</code></p><small class="muted">Your address determines the block payout. No registration required.</small></article>
+<form class="card" id="lookup"><h2>Worker lookup</h2><label for="address">Public BCH address</label><div class="actions"><input id="address" maxlength="160" placeholder="CashAddr or legacy address" required><button class="primary">Look up</button></div><p class="muted">Anyone with the address can view these statistics.</p></form></section>
+<section id="account" hidden><h2 id="title"></h2><div class="metrics" id="totals"></div><div class="card table-wrap"><table class="miners-table"><thead><tr><th>Worker</th><th>Status</th><th>Connections</th><th>5 min</th><th>1 hour</th><th>Accepted</th><th>Rejected</th><th>Best difficulty</th><th>Last share</th></tr></thead><tbody></tbody></table></div>
+<button id="first">First page</button> <button id="next">Next page</button></section><p id="message" role="status"></p></main></body></html>

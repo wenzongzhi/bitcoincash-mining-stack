@@ -1,0 +1,11 @@
+CREATE TABLE accounts(id INTEGER PRIMARY KEY,network TEXT,canonical_address TEXT,payout_script_hex TEXT,first_seen_at INTEGER,last_seen_at INTEGER,UNIQUE(network,canonical_address),UNIQUE(network,payout_script_hex));
+CREATE TABLE workers(id INTEGER PRIMARY KEY,account_id INTEGER REFERENCES accounts,name TEXT,first_seen_at INTEGER,last_seen_at INTEGER, UNIQUE(account_id,name));
+CREATE TABLE sessions(session_id TEXT PRIMARY KEY,worker_id INTEGER REFERENCES workers,boot_id TEXT,connected_at INTEGER,disconnected_at INTEGER,reason TEXT);
+CREATE TABLE worker_totals(worker_id INTEGER PRIMARY KEY REFERENCES workers,accepted_count INTEGER DEFAULT 0,rejected_count INTEGER DEFAULT 0,best_difficulty REAL,best_at INTEGER,last_accepted_at INTEGER,last_rejected_at INTEGER);
+CREATE TABLE pool_totals(network TEXT PRIMARY KEY,accepted_count INTEGER DEFAULT 0,rejected_count INTEGER DEFAULT 0,best_difficulty REAL,best_at INTEGER);
+CREATE TABLE worker_minutes(worker_id INTEGER REFERENCES workers,bucket_start INTEGER,accepted_work REAL,accepted_count INTEGER,rejected_count INTEGER,best_difficulty REAL,PRIMARY KEY(worker_id,bucket_start));
+CREATE INDEX minutes_age ON worker_minutes(bucket_start);
+CREATE TABLE block_candidates(network TEXT,block_hash TEXT,worker_id INTEGER REFERENCES workers,session_id TEXT,height INTEGER,job_id TEXT,actual_difficulty REAL,detected_at INTEGER,submitted_at INTEGER,submit_state TEXT,chain_state TEXT,confirm_count INTEGER,last_checked_at INTEGER,safe_reason TEXT,PRIMARY KEY(network,block_hash));
+CREATE INDEX blocks_by_worker ON block_candidates(worker_id,detected_at);
+CREATE INDEX blocks_by_chain ON block_candidates(network,chain_state,last_checked_at);
+CREATE TABLE stats_meta(id INTEGER PRIMARY KEY CHECK(id=1),boot_id TEXT,last_flush_at INTEGER,schema_version INTEGER,batch TEXT);

@@ -1,0 +1,22 @@
+[Unit]
+Description=BCH Mining Stack core
+After=network.target
+
+[Service]
+Type=simple
+User=bch-mining-core
+Group=bch-mining-core
+SupplementaryGroups=bch-mining-ipc
+ExecStart=/usr/bin/bch-mining-stack core
+Restart=on-failure
+RestartSec=5s
+TimeoutStopSec=45s
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/bch-mining-stack/core /run/bch-mining-stack
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+if [ "$1" = upgrade ] && [ -x /usr/bin/bch-mining-stack ]; then
+    for unit in bch-mining-web bch-mining-core; do
+        if [ -d /run/systemd/system ]; then
+            deb-systemd-invoke stop "$unit.service"
+            if systemctl is-active --quiet "$unit.service"; then exit 1; fi
+        fi
+    done
+    if [ -f /var/lib/bch-mining-stack/core/core.db ]; then
+        /usr/bin/bch-mining-stack backup --out "/var/lib/bch-mining-stack/backup-$(date +%s)"
+    fi
+fi
