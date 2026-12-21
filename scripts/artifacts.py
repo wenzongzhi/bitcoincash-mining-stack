@@ -19,6 +19,14 @@ def sha(p):
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
+def source_revision():
+    # git archive expands SOURCE_REVISION. A source ZIP has no .git directory.
+    revision = Path("SOURCE_REVISION").read_text("ascii").strip()
+    if len(revision) == 40 and all(ch in "0123456789abcdef" for ch in revision):
+        return revision
+    return subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+
+
 def notices():
     lines = [
         Path("LICENSE").read_text("utf8"),
@@ -71,9 +79,7 @@ if __name__ == "__main__":
             core=Path("vendor/core.lock").read_text().split()[1],
             requirements_sha256=sha(Path("requirements.lock")),
             schema_versions=dict(core=1, stats=1, web=1),
-            commit=subprocess.check_output(
-                ["git", "rev-parse", "HEAD"], text=True
-            ).strip(),
+            commit=source_revision(),
             build_time=datetime.datetime.now(datetime.timezone.utc).isoformat(),
             tests="See test-report.md and workflow logs",
             distribution="PRE-RELEASE",

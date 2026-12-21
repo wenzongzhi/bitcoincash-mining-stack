@@ -3,3 +3,4 @@
 packaging/debian/* text eol=lf
 *.lock text eol=lf
 *.zip binary
+SOURCE_REVISION export-subst

@@ -51,3 +51,9 @@ Windows x64 原生 3.12.6，pip --require-hashes + pip check 成功。首次发�
 | AT-21–23 | 未取得现场固件配置、Pi 3B+、可用 Chipnet ASIC 或正式 2027 激活节点。NerdQaxe、Avalon Nano 3/3S、Bitaxe、可选 Antminer/Whatsminer、72 h RSS≤256 MiB 和 CPU/磁盘/拒绝率、Chipnet payout、升级边界全部待验收。SQLite 写锁测试不代表磁盘耗尽。 |
 
 结论为 PRE-RELEASE。未发布 Git 标签或 Release，未修改现场节点、矿机或系统服务。
+
+## 最终复测
+
+Windows 产品构建提交 088f0ed4ca857b404eb7608225198af02d64f75c，独立代理 00115d97aa12ff0410c1d0a457677712fa112465。2026-12-22 再次运行 packaging/build_windows.ps1，pip check 通过，独立代理 31/31（2.402 s），产品 pytest 13/13（52.87 s，1 条 Starlette 警告）。新增并发幂等和互斥、密码保留、分钟工作量、分页和外键、BIP310、重授权、proposal 显式拒绝与 RPC 故障、按 hash 追查和进程级恢复。proposal 测试首轮复用启用 proposal 的模拟模板导致预期不符，按诊断模式与正常提交分别建立模板后通过。
+
+Ruff 通过。mypy --follow-imports=skip --ignore-missing-imports 对产品 12 个源文件无报错，未对未标注函数做严格类型证明。Chrome 向导、登录、手机宽度查询复测通过。git archive 解压后核心摘要和提交校验通过，独立回归 31/31，资源自检和开发 OpenAPI 导出成功。冻结 EXE 自检通过。Inno Setup 生成未签名安装器 22,674,563 字节，SHA256 为 6054ebde9a2789626142558721e58bb72b270ee2a0faccf98ce1883f8e0ff1cc。后续文档和源码 ZIP 版本识别的改动不影响程序载荷。
