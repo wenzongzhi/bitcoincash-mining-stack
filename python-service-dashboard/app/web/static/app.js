@@ -1,10 +1,3 @@
-const params = new URLSearchParams(
-  window.location.search
-);
-
-const pluginId =
-  params.get("plugin") || "dummy";
-
 const stateEl = document.querySelector("#state");
 const nameEl = document.querySelector("#plugin-name");
 const descriptionEl = document.querySelector("#plugin-description");
@@ -88,7 +81,7 @@ function renderMiners(snapshot) {
   const miners = Array.isArray(runtime.miners) ? runtime.miners : [];
 
   // Only the BCH Stratum status-file adapter currently exposes runtime.miners.
-  minersCardEl.hidden = pluginId !== "bch-stratum-proxy";
+  minersCardEl.hidden = snapshot.status.plugin_id !== "bch-stratum-proxy";
   if (minersCardEl.hidden) return;
 
   minersSummaryEl.textContent = `${miners.length} connected`;
@@ -147,7 +140,7 @@ function renderSnapshot(snapshot) {
   actionsEmptyEl.hidden = snapshot.actions.length > 0;
 
   for (const button of actionsEl.querySelectorAll("button")) {
-    button.addEventListener("click", () => runAction(button.dataset.action));
+    button.addEventListener("click", () => runAction(status.plugin_id, button.dataset.action));
   }
 
   logsEl.textContent = snapshot.logs.map(log => {
@@ -159,7 +152,7 @@ function renderSnapshot(snapshot) {
   renderMiners(snapshot);
 }
 
-async function runAction(actionKey) {
+async function runAction(pluginId, actionKey) {
   try {
     const response = await fetch(`/api/plugins/${pluginId}/actions/${actionKey}`, {
       method: "POST"
@@ -175,17 +168,17 @@ async function runAction(actionKey) {
 
 async function loadPluginInfo() {
   const response = await fetch("/api/plugins");
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
   const plugins = await response.json();
-  const plugin = plugins.find(item => item.plugin_id === pluginId);
-  if (plugin) {
-    nameEl.textContent = plugin.name;
-    descriptionEl.textContent = plugin.description;
-  } else {
-    nameEl.textContent = `Unknown plugin: ${pluginId}`;
-  }
+  const requested = new URLSearchParams(location.search).get("plugin");
+  const plugin = requested ? plugins.find(item => item.plugin_id === requested) : plugins[0];
+  if (!plugin) throw new Error("Plugin unavailable");
+  nameEl.textContent = plugin.name;
+  descriptionEl.textContent = plugin.description;
+  connectWebSocket(plugin.plugin_id);
 }
 
-function connectWebSocket() {
+function connectWebSocket(pluginId) {
   const protocol = location.protocol === "https:" ? "wss" : "ws";
   const ws = new WebSocket(`${protocol}://${location.host}/api/ws/plugins/${pluginId}`);
 
@@ -201,9 +194,11 @@ function connectWebSocket() {
   ws.addEventListener("close", () => {
     connectionEl.textContent = "disconnected; retrying…";
     connectionEl.className = "muted";
-    setTimeout(connectWebSocket, 1500);
+    setTimeout(connectWebSocket, 1500, pluginId);
   });
 }
 
-loadPluginInfo().catch(console.error);
-connectWebSocket();
+loadPluginInfo().catch(error => {
+  nameEl.textContent = "Dashboard unavailable";
+  connectionEl.textContent = error.message;
+});

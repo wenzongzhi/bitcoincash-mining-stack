@@ -1,12 +1,14 @@
 import json
 import time
 
+import pytest
 from fastapi.testclient import TestClient
+from starlette.websockets import WebSocketDisconnect
 
 from app.main import create_app
 
 
-def test_health_and_dummy_plugin() -> None:
+def test_bch_homepage() -> None:
     with TestClient(create_app()) as client:
         health = client.get("/api/health")
         assert health.status_code == 200
@@ -15,35 +17,40 @@ def test_health_and_dummy_plugin() -> None:
         plugins = client.get("/api/plugins")
         assert plugins.status_code == 200
         plugin_ids = [item["plugin_id"] for item in plugins.json()]
-        assert "dummy" in plugin_ids
-        assert "bch-stratum-proxy" in plugin_ids
+        assert plugin_ids == ["bch-stratum-proxy"]
+        home = client.get("/")
+        assert home.status_code == 200
+        assert client.get("/?plugin=bch-stratum-proxy").content == home.content
+        script = client.get("/static/app.js")
+        assert script.status_code == 200
+        assert "dummy" not in script.text.lower()
+        assert "temperature" not in home.text.lower()
 
-        snapshot = client.get("/api/plugins/dummy/snapshot")
-        assert snapshot.status_code == 200
-        body = snapshot.json()
-        assert body["status"]["state"] == "running"
-        assert any(item["key"] == "counter" for item in body["metrics"])
-        assert body["data"] == {}
 
-
-def test_action_and_unknown_plugin() -> None:
+def test_removed_demo_and_unknown_plugin() -> None:
     with TestClient(create_app()) as client:
-        response = client.post("/api/plugins/dummy/actions/reset_counter")
-        assert response.status_code == 200
-        assert response.json()["success"] is True
+        for path in ("/", "/static/index.html"):
+            assert client.get(path, params={"plugin": "dummy"}).status_code == 404
+        for resource in ("snapshot", "status", "metrics", "logs", "actions"):
+            assert client.get(f"/api/plugins/dummy/{resource}").status_code == 404
+        assert client.post("/api/plugins/dummy/actions/reset_counter").status_code == 404
+        assert client.get("/api/plugins/no-such-plugin/status").status_code == 404
+        with pytest.raises(WebSocketDisconnect) as exc:
+            with client.websocket_connect("/api/ws/plugins/dummy"):
+                pytest.fail("Removed plugin accepted a WebSocket")
+        assert exc.value.code == 1008
 
-        missing = client.get("/api/plugins/no-such-plugin/status")
-        assert missing.status_code == 404
 
-
-def test_websocket_snapshot() -> None:
+def test_no_status_file_shows_stopped(tmp_path, monkeypatch) -> None:
+    monkeypatch.setenv("BCH_RUNTIME_STATUS_FILE", str(tmp_path / "missing.json"))
     with TestClient(create_app()) as client:
-        with client.websocket_connect("/api/ws/plugins/dummy") as websocket:
+        with client.websocket_connect("/api/ws/plugins/bch-stratum-proxy") as websocket:
             body = websocket.receive_json()
-            assert body["status"]["plugin_id"] == "dummy"
-            assert body["status"]["state"] == "running"
-            assert isinstance(body["metrics"], list)
-            assert body["data"] == {}
+            assert body["status"]["plugin_id"] == "bch-stratum-proxy"
+            assert body["status"]["state"] == "stopped"
+            assert body["metrics"] == []
+            assert body["actions"] == []
+            assert body["data"]["runtime"] == {}
 
 
 def test_bch_stratum_runtime_status_plugin(tmp_path, monkeypatch) -> None:

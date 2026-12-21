@@ -7,7 +7,7 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.api.router import router as api_router
+from app.api.router import not_found, router as api_router
 from app.core.config import DashboardConfig
 from app.plugins.builtin import build_builtin_registry
 from app.services.dashboard import DashboardService
@@ -41,8 +41,10 @@ def create_app() -> FastAPI:
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
     @app.get("/", include_in_schema=False)
-    async def index() -> FileResponse:
-        return FileResponse(STATIC_DIR / "index.html")
+    async def index(plugin: str | None = None) -> FileResponse:
+        if plugin and not any(item.plugin_id == plugin for item in service.list_plugins()):
+            raise not_found(plugin)
+        return FileResponse(BASE_DIR / "web" / "index.html")
 
     return app
 

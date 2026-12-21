@@ -1,8 +1,10 @@
-# Py Service Dashboard
+# Bitcoin Cash Stratum Dashboard
 
 A small, plugin-based FastAPI framework for exposing the runtime state of long-running CLI/service programs through a browser.
 
-This is **Phase 1**: the framework is intentionally independent of Bitcoin/Stratum code. The built-in `DummyPlugin` proves the common contract before a real `BitcoinStratumProxyPlugin` is added.
+This BCH variant registers only the read-only Bitcoin Cash Stratum Proxy plugin. The home page displays the first registered plugin. It reads the status file specified by `BCH_RUNTIME_STATUS_FILE` and shows `stopped` with no metrics when that file is missing. See [the plugin guide](TEST_BCH_PLUGIN.md).
+
+Keep this compatibility dashboard on a trusted local interface. Its snapshots contain miner addresses, connection details and local paths. The Mining Stack v1 public web service runs separately. If port 8000 is already in use, set `DASHBOARD_PORT` to a free port before running this application.
 
 ## Architecture
 
@@ -19,9 +21,7 @@ PluginRegistry
       |
 ProgramPlugin interface
       |
-  +---+---------------------+-------------------+
-  |                         |                   |
-DummyPlugin        BitcoinStratumPlugin   Future plugins
+BitcoinCashStratumProxyPlugin
 ```
 
 FastAPI only understands four plugin capabilities:
@@ -47,14 +47,15 @@ py-service-dashboard/
 │   ├── plugins/
 │   │   ├── base.py
 │   │   ├── builtin.py
-│   │   └── dummy/
+│   │   └── bch_stratum/
 │   │       └── plugin.py
 │   ├── services/
 │   │   └── dashboard.py
-│   ├── web/static/
+│   ├── web/
 │   │   ├── index.html
-│   │   ├── app.js
-│   │   └── style.css
+│   │   └── static/
+│   │       ├── app.js
+│   │       └── style.css
 │   └── main.py
 ├── tests/
 │   └── test_api.py
@@ -161,17 +162,4 @@ Register it in `app/plugins/builtin.py`.
 pytest -q
 ```
 
-## Next phase
-
-The next useful step is **not** to redesign the Web UI. It is to add a generic process adapter layer:
-
-```text
-ProgramPlugin
-    |
-    +-- EmbeddedPythonPlugin
-    +-- SubprocessPlugin
-    +-- RpcPlugin
-    +-- FileStatusPlugin
-```
-
-Then `BitcoinStratumProxyPlugin` can be implemented first as an embedded Python adapter or subprocess adapter, while keeping every FastAPI endpoint unchanged.
+The tests cover the home page, plugin selection, read-only snapshots and WebSocket connections.

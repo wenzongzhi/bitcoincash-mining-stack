@@ -1,7 +1,6 @@
 # BCH Stratum Plugin Test
 
-This directory is an overlay for the current `python-service-dashboard` tree.
-Copy/merge the files into the same relative paths in your repository.
+Run these checks from the dashboard directory. Use a free local port if the Mining Stack web service is already running.
 
 ## 1. Share one runtime_status.json path
 
@@ -22,16 +21,11 @@ Then start the dashboard:
 python run.py
 ```
 
-Open:
+Both URLs open the Bitcoin Cash Stratum Proxy dashboard. Unknown plugin IDs return HTTP 404.
 
 ```text
+http://127.0.0.1:8000/
 http://127.0.0.1:8000/?plugin=bch-stratum-proxy
-```
-
-The existing dummy plugin still works at:
-
-```text
-http://127.0.0.1:8000/?plugin=dummy
 ```
 
 ## 2. Test the API directly

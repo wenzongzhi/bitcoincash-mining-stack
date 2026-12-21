@@ -67,3 +67,10 @@ Ruff 通过。mypy --follow-imports=skip --ignore-missing-imports 对产品 12 �
 * 在授权的本机覆盖修复已有的不完整安装，安装进程退出码 0。未启用 LAN 防火墙选项。两个服务均为 Running、Auto，账户分别为对应 NT SERVICE 虚拟账户，SCM 路径完整且带引号。8001 和 17333 只监听 127.0.0.1。8000 监听所有 IPv4 地址。
 * Chrome 无头访问管理根路径，最终 /admin/setup 返回 HTTP 200，一次性代码输入框可见，未捕获页面脚本错误。admin.js、style.css、设置状态接口均返回 200，状态 UNINITIALIZED。8000 的 /healthz 返回 200，访问管理接口返回 404。17333 未授权访问健康接口返回 401。未生成初始化码，未提交配置，未连接主网。
 * 已检查卸载程序、Windows 卸载注册项和开始菜单入口。保留本机安装，未执行卸载。干净无 Python 环境安装、带业务数据升级、重启恢复、卸载后数据保留和确认清理仍待验收。packaging/test_windows.ps1 仅用于可丢弃的测试机。发布状态仍为 PRE-RELEASE。
+
+## 2026-12-22 移除 BCH 兼容页面的模拟温度采集
+
+* Stack 内嵌应用和独立 Dashboard 的 BCH 分支原来均注册并默认选择模拟插件。新测试在旧代码上各复现两项失败。清理后，在两个目录分别执行 python -B -m pytest -q -p no:cacheprovider --tb=short，均为 4/4 通过。覆盖插件列表、旧页面和 REST 接口 404、旧 WebSocket 拒绝连接（1008）、缺少状态文件时无指标、有效状态文件中的矿工和算力。独立 BCH 分支本地提交 6026687，通用 main 仍为 a4afb87。
+* 临时回环端口分别启动两份应用，Chrome 打开根路径和显式 BCH 链接均显示 Bitcoin Cash Stratum Proxy，WebSocket 已连接，缺少状态文件时为 STOPPED 且无模拟指标。旧链接 /?plugin=dummy 返回 404。未捕获页面脚本错误。
+* 产品 pytest 14/14 通过（53.62 s）。上述三次测试各有一条 Starlette TestClient 弃用警告。CI 已加入内嵌应用测试，YAML 本地解析通过，远端运行待验收。
+* 已安装的 v1.0.0 未包含旧插件。Chrome 复查 8000 和 8001 的根路径及带旧插件参数的链接，产品忽略该参数，分别显示 Pool dashboard 和 Mining console。两个端口的旧静态入口、旧脚本、插件列表、模拟快照和指标接口均返回 404。没有修改本机服务或重建安装器。

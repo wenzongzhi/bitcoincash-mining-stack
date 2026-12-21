@@ -24,6 +24,8 @@ jobs:
       - run: python -m unittest discover -s test -v
         working-directory: .work/core
       - run: python -m pytest -q
+      - run: python -m pytest -q
+        working-directory: python-service-dashboard
       - if: runner.os == 'Windows'
         run: ./packaging/test_regtest.ps1
       - if: runner.os == 'Linux'

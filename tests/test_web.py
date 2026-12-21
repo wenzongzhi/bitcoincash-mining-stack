@@ -75,6 +75,24 @@ def setup(web, cfg, manager):
         auth.issue(w.path)
 
 
+def test_legacy_demo_is_not_served(web):
+    w, admin = web
+    with TestClient(w.public) as public:
+        for client, script in ((public, "/public.js"), (admin, "/admin.js")):
+            home = client.get("/")
+            assert home.status_code == 200
+            assert script in home.text
+            assert client.get("/?plugin=dummy").content == home.content
+            for path in (
+                "/static/index.html",
+                "/static/app.js",
+                "/api/plugins",
+                "/api/plugins/dummy/snapshot",
+                "/api/plugins/dummy/metrics",
+            ):
+                assert client.get(path).status_code == 404
+
+
 def test_public(web, manager, cfg):
     w, c = web
     with TestClient(w.public) as client:
