@@ -1,6 +1,9 @@
 $ErrorActionPreference='Stop'
 Set-Location -LiteralPath (Split-Path $PSScriptRoot)
 if ([Runtime.InteropServices.RuntimeInformation]::OSArchitecture -ne 'X64' -or -not [Environment]::Is64BitProcess) { throw 'Windows x64 only' }
+# The installer uses Windows PowerShell 5.1 even when the build uses pwsh.
+& "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$PSScriptRoot\test_service_args.ps1"
+if ($LASTEXITCODE -ne 0) { throw 'Service registration regression' }
 function Invoke-PythonBuild {
     & python @args
     if ($LASTEXITCODE -ne 0) { throw 'Build failed' }

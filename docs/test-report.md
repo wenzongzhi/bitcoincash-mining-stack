@@ -50,10 +50,20 @@ Windows x64 原生 3.12.6，pip --require-hashes + pip check 成功。首次发�
 | AT-15–19 | 回环故障、同高换 tip、难度边界、重复及过期、两个版本 Regtest 接受区块和重组、模拟网络切换。真实多网长跑待验收 |
 | AT-21–23 | 未取得现场固件配置、Pi 3B+、可用 Chipnet ASIC 或正式 2027 激活节点。NerdQaxe、Avalon Nano 3/3S、Bitaxe、可选 Antminer/Whatsminer、72 h RSS≤256 MiB 和 CPU/磁盘/拒绝率、Chipnet payout、升级边界全部待验收。SQLite 写锁测试不代表磁盘耗尽。 |
 
-结论为 PRE-RELEASE。未发布 Git 标签或 Release，未修改现场节点、矿机或系统服务。
+截至本轮 M5，结论为 PRE-RELEASE。未发布 Git 标签或 Release，未修改现场节点、矿机或系统服务。后续 Windows 本机修复安装见文末。
 
-## 最终复测
+## 首轮构建复测（旧安装包已撤回，请勿使用）
 
 Windows 产品构建提交 088f0ed4ca857b404eb7608225198af02d64f75c，独立代理 00115d97aa12ff0410c1d0a457677712fa112465。2026-12-22 再次运行 packaging/build_windows.ps1，pip check 通过，独立代理 31/31（2.402 s），产品 pytest 13/13（52.87 s，1 条 Starlette 警告）。新增并发幂等和互斥、密码保留、分钟工作量、分页和外键、BIP310、重授权、proposal 显式拒绝与 RPC 故障、按 hash 追查和进程级恢复。proposal 测试首轮复用启用 proposal 的模拟模板导致预期不符，按诊断模式与正常提交分别建立模板后通过。
 
 Ruff 通过。mypy --follow-imports=skip --ignore-missing-imports 对产品 12 个源文件无报错，未对未标注函数做严格类型证明。Chrome 向导、登录、手机宽度查询复测通过。git archive 解压后核心摘要和提交校验通过，独立回归 31/31，资源自检和开发 OpenAPI 导出成功。冻结 EXE 自检通过。Inno Setup 生成未签名安装器 22,674,563 字节，SHA256 为 6054ebde9a2789626142558721e58bb72b270ee2a0faccf98ce1883f8e0ff1cc。后续文档和源码 ZIP 版本识别的改动不影响程序载荷。
+
+## 2026-12-22 Windows 修复安装与管理页复测
+
+* 旧包复制了应用和卸载程序，但两个服务均未注册（查询返回 1060），8001 无监听。PowerShell 事件 4100 指向服务安装时的 sc.exe 调用。用 Windows PowerShell 5.1 复现了带引号的 Program Files 路径被拆成多个参数。此前的编译和冻结程序自检未覆盖系统注册。
+* 改用 Win32_Service.Create 传递完整路径，回读注册信息，增加安装失败日志和卸载快捷方式。保留原构建的冻结程序和 WinSW。修复版未签名安装包共 22,676,366 字节，SHA256 为 `449a2b85c1690320151a660c6f6558834773b51cf5678a48fa43d235936e8d55`。
+* Windows PowerShell 5.1.26100.10248 执行 packaging/test_service_args.ps1 通过。模拟 CIM 检查两个含空格的路径、服务账户、自动启动及非零返回码处理。该测试已加入构建入口。5 个 PowerShell 文件语法解析通过。
+* 修复后在隔离测试目录执行 python -m pytest -q --tb=short，13/13 通过（53.03 s）。1 条 Starlette TestClient 对 httpx 的弃用警告。
+* 在授权的本机覆盖修复已有的不完整安装，安装进程退出码 0。未启用 LAN 防火墙选项。两个服务均为 Running、Auto，账户分别为对应 NT SERVICE 虚拟账户，SCM 路径完整且带引号。8001 和 17333 只监听 127.0.0.1。8000 监听所有 IPv4 地址。
+* Chrome 无头访问管理根路径，最终 /admin/setup 返回 HTTP 200，一次性代码输入框可见，未捕获页面脚本错误。admin.js、style.css、设置状态接口均返回 200，状态 UNINITIALIZED。8000 的 /healthz 返回 200，访问管理接口返回 404。17333 未授权访问健康接口返回 401。未生成初始化码，未提交配置，未连接主网。
+* 已检查卸载程序、Windows 卸载注册项和开始菜单入口。保留本机安装，未执行卸载。干净无 Python 环境安装、带业务数据升级、重启恢复、卸载后数据保留和确认清理仍待验收。packaging/test_windows.ps1 仅用于可丢弃的测试机。发布状态仍为 PRE-RELEASE。

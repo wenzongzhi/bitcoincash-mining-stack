@@ -4,9 +4,32 @@ $root = Join-Path ([Environment]::GetFolderPath('CommonApplicationData')) 'BCH M
 $cli = Join-Path $PSScriptRoot 'bch-mining-stack.exe'
 $sc = "$env:SystemRoot\System32\sc.exe"
 $names = 'BCHMiningCore','BCHMiningWeb'
+trap {
+    # An early SCM failure may occur before ProgramData exists.
+    $failure = "{0:u} {1} line {2}: {3}" -f (Get-Date),$Action,$_.InvocationInfo.ScriptLineNumber,$_.Exception.Message
+    Add-Content -LiteralPath (Join-Path $PSScriptRoot 'service-install.log') -Value $failure -Encoding UTF8
+    [Console]::Error.WriteLine($failure)
+    exit 1
+}
 function Invoke-Checked([string]$Tool, [string[]]$Arguments) {
     & $Tool @Arguments
-    if ($LASTEXITCODE -ne 0) { throw "Failed to run $Tool" }
+    if ($LASTEXITCODE -ne 0) { throw "$Tool $($Arguments[0]) failed, exit $LASTEXITCODE" }
+}
+function Register-MiningService([string]$Name, [string]$Wrapper) {
+    # Pass the quoted path as a single string. Windows PowerShell 5.1 can split
+    # sc.exe's binPath into multiple arguments at spaces in Program Files.
+    $properties = @{
+        Name = $Name
+        DisplayName = $Name
+        PathName = '"' + $Wrapper + '"'
+        StartName = "NT SERVICE\$Name"
+        ServiceType = [byte]16
+        ErrorControl = [byte]1
+        StartMode = 'Automatic'
+        DesktopInteract = $false
+    }
+    $result = Invoke-CimMethod -ClassName Win32_Service -MethodName Create -Arguments $properties
+    if ($result.ReturnValue -ne 0) { throw "Win32_Service.Create $Name returned $($result.ReturnValue)" }
 }
 function Assert-SafeDirectory([string]$Folder) {
     if ((Get-Item -LiteralPath $Folder -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Unexpected reparse point' }
@@ -53,12 +76,12 @@ if ($Action -ne 'Install') {
 foreach ($name in $names) {
     $wrapper=Join-Path $PSScriptRoot "$name.exe"
     if (-not (Get-Service -Name $name -ErrorAction SilentlyContinue)) {
-        Invoke-Checked $sc @('create',$name,'binPath=',('\"' + $wrapper + '\"'),'obj=',"NT SERVICE\$name",'start=','auto')
+        Register-MiningService $name $wrapper
     }
+    $actual = Get-CimInstance Win32_Service -Filter "Name='$name'"
+    if ($actual.StartName -ne "NT SERVICE\$name" -or $actual.PathName -ne ('"' + $wrapper + '"')) { throw "Invalid service registration for $name" }
     Invoke-Checked $sc @('sidtype',$name,'unrestricted')
     Invoke-Checked $sc @('failure',$name,'reset=','86400','actions=','restart/5000')
-    $actual = Get-CimInstance Win32_Service -Filter "Name='$name'"
-    if ($actual.StartName -ne "NT SERVICE\$name" -or $actual.PathName.Trim('"') -ne $wrapper) { throw 'Invalid service registration' }
 }
 $core = 'NT SERVICE\BCHMiningCore|Modify'
 $web = 'NT SERVICE\BCHMiningWeb|Modify'
@@ -72,13 +95,14 @@ Set-ProductAccess "$root\logs" $read
 Set-ProductAccess "$root\logs\core" @($core)
 Set-ProductAccess "$root\logs\web" @($web)
 Invoke-Checked $cli @('initialize')
-foreach ($name in $names) { Start-Service $name }
+foreach ($name in $names) { Start-Service -Name $name }
 for ($i=0;$i -lt 30;$i++) {
     & $cli status
     if ($LASTEXITCODE -eq 0) { break }
     Start-Sleep -Seconds 1
 }
-if ($LASTEXITCODE -ne 0) { throw 'Check service logs' }
+if ($LASTEXITCODE -ne 0) { throw 'Service readiness check failed. Check ProgramData\BCH Mining Stack\logs.' }
 if ($Lan -and -not (Get-NetFirewallRule -Name 'BCHMiningStack-LAN' -ErrorAction SilentlyContinue)) {
     New-NetFirewallRule -Name 'BCHMiningStack-LAN' -DisplayName 'BCH Mining Stack LAN' -Direction Inbound -Profile Private -RemoteAddress LocalSubnet -Protocol TCP -LocalPort 3333,8000 -Action Allow -Program $cli
 }
+exit 0

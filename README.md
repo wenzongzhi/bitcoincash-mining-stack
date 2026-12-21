@@ -36,6 +36,14 @@ BCHN 由操作者另行安装和同步，参阅 [官方发布页](https://bitcoi
 | chipnet | 48332 | 3336 | bchtest |
 | regtest | 18443 | 3337 | bchreg |
 
+## Windows 管理页与卸载
+
+打开 [本机管理页](http://127.0.0.1:8001/) 时使用英文半角冒号。首次打开会进入 `/admin/setup`。如果无法连接，在 PowerShell 运行 `Get-Service BCHMiningCore,BCHMiningWeb`，应看到两个服务均为 `Running`。若安装目录存在但服务缺失，旧版安装器可能在处理含空格的路径时失败。使用[测试报告](docs/test-report.md)中注明的修复版安装包以管理员权限覆盖安装，无需先卸载。如果仍失败，查看安装目录下的 `service-install.log` 和数据目录下的 `logs`。
+
+在 Windows 的“设置 → 应用 → 已安装的应用”中找到 **BCH Mining Stack**，选择“卸载”。也可以从开始菜单选择 **Uninstall BCH Mining Stack**，或直接运行默认路径 `C:\Program Files\BCH Mining Stack\unins000.exe`。安装器已包含卸载程序。
+
+卸载程序会停止并移除两个服务。询问是否永久删除数据和本地备份时，**选“否”保留配置、数据库和备份**。选“是”会永久删除 `%ProgramData%\BCH Mining Stack` 整个目录，包含其中的备份。静默卸载默认保留数据。
+
 ## 运维
 
 * CLI 支持 --help、--version、status、core、web、self-test、admin setup-token、admin reset-password、backup --out PATH。维护命令使用本机管理员权限。reset-password 交互输入并撤销所有会话。setup-token 不能覆盖已有管理员。

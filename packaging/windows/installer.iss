@@ -15,6 +15,9 @@ OutputBaseFilename=bitcoincash-mining-stack_{#ProductVersion}_windows_x64
 Compression=lzma2
 SolidCompression=yes
 CloseApplications=no
+Uninstallable=yes
+UninstallDisplayName=BCH Mining Stack
+SetupLogging=yes
 [Tasks]
 Name: lan; Description: "Allow ports 3333 and 8000 on private local subnets"; Flags: unchecked
 [Files]
@@ -27,7 +30,10 @@ Source: "..\..\dist\THIRD-PARTY-NOTICES.txt"; DestDir: "{app}"; Flags: ignorever
 [Icons]
 Name: "{group}\Admin Console"; Filename: "http://127.0.0.1:8001"
 Name: "{group}\Dashboard"; Filename: "http://127.0.0.1:8000"
+Name: "{group}\Uninstall BCH Mining Stack"; Filename: "{uninstallexe}"
 Name: "{group}\Setup Code (Run as administrator)"; Filename: "{cmd}"; Parameters: "/k """"{app}\bch-mining-stack.exe"" admin setup-token"""
+[UninstallDelete]
+Type: files; Name: "{app}\service-install.log"
 [Run]
 Filename: "http://127.0.0.1:8001"; Description: "Open Admin Console"; Flags: shellexec postinstall skipifsilent nowait
 [Code]
@@ -36,7 +42,9 @@ var Status: Integer;
 begin
  Result := Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
    '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' + ExpandConstant('{app}\services.ps1') + '" -Action ' + Action,
-   ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, Status) and (Status = 0);
+   ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, Status);
+ Log(Format('BCH service maintenance %s returned %d', [Action, Status]));
+ Result := Result and (Status = 0);
 end;
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
@@ -50,7 +58,7 @@ begin
  if Step = ssPostInstall then begin
    Action := 'Install';
    if WizardIsTaskSelected('lan') then Action := Action + ' -Lan';
-   if not Maintain(Action) then RaiseException('Service configuration failed. Check ProgramData logs.');
+   if not Maintain(Action) then RaiseException('Service configuration failed. See ' + ExpandConstant('{app}\service-install.log'));
  end;
 end;
 procedure CurUninstallStepChanged(Step: TUninstallStep);

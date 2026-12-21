@@ -10,6 +10,7 @@ function Invoke-SetupSmoke([string]$File) {
 }
 foreach ($round in 1,2) {
     Invoke-SetupSmoke $package
+    if (-not (Test-Path -LiteralPath "$app\unins000.exe")) { throw 'Missing uninstaller' }
     & "$app\bch-mining-stack.exe" status
     if ($LASTEXITCODE -ne 0) { throw 'Service failure' }
     Invoke-RestMethod http://127.0.0.1:8000/healthz
@@ -17,6 +18,7 @@ foreach ($round in 1,2) {
     foreach ($name in 'BCHMiningCore','BCHMiningWeb') {
         $svc=Get-CimInstance Win32_Service -Filter "Name='$name'"
         if ($svc.State -ne 'Running' -or $svc.StartName -ne "NT SERVICE\$name") { throw 'Service identity failure' }
+        if ($svc.PathName -ne ('"' + (Join-Path $app "$name.exe") + '"')) { throw 'Incorrect service path quoting' }
     }
     if (-not (Get-Acl "$data\shared").AreAccessRulesProtected) { throw 'Unprotected IPC directory' }
     Restart-Service BCHMiningWeb
