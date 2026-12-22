@@ -74,3 +74,12 @@ Ruff 通过。mypy --follow-imports=skip --ignore-missing-imports 对产品 12 �
 * 临时回环端口分别启动两份应用，Chrome 打开根路径和显式 BCH 链接均显示 Bitcoin Cash Stratum Proxy，WebSocket 已连接，缺少状态文件时为 STOPPED 且无模拟指标。旧链接 /?plugin=dummy 返回 404。未捕获页面脚本错误。
 * 产品 pytest 14/14 通过（53.62 s）。上述三次测试各有一条 Starlette TestClient 弃用警告。CI 已加入内嵌应用测试，YAML 本地解析通过，远端运行待验收。
 * 已安装的 v1.0.0 未包含旧插件。Chrome 复查 8000 和 8001 的根路径及带旧插件参数的链接，产品忽略该参数，分别显示 Pool dashboard 和 Mining console。两个端口的旧静态入口、旧脚本、插件列表、模拟快照和指标接口均返回 404。没有修改本机服务或重建安装器。
+
+## 2026-12-22 Windows 本地构建指南复核
+
+Windows 11 x64、CPython 3.12.6、Windows PowerShell 5.1.26100.10248，源码提交 `4e03582aa122bfbacd9c8dd70ee96cfe5ced89ce`。在两份独立目录验证构建，不覆盖原有交付目录。
+
+* Git 归档解压到含空格的路径。首次联网受限，开放本次构建的网络访问后，pytest 仍因系统临时目录下的既有测试目录不可读而出现 13 项错误。按 README 将 `PYTEST_DEBUG_TEMPROOT` 指向当前项目的 `.work` 后重跑，31 项核心测试和 14 项产品测试全部通过。冻结程序自检、安装包生成和 SHA256 对照通过。未修改系统权限。
+* 从 GitHub 克隆 `codex/product-v1`，确认提交与上述归档一致。开始时没有 `.venv`、`.work` 或 `dist`。设定 `PIP_NO_CACHE_DIR=1` 禁用 pip 缓存，按 README 建立虚拟环境并运行 `packaging/build_windows.ps1`。下载 34 个 wheel，pip check 和服务注册参数测试通过。核心 31/31（2.168 s），产品 14/14（35.00 s）。自动下载 WinSW 2.12.0 和 Tools.InnoSetup 6.4.3，两份文件的 SHA256 和 ISCC 签名验证均通过。
+* GitHub 克隆目录内的 PyInstaller 6.21.0 冻结程序通过版本、帮助、资源和回环自检。构建退出码 0，未签名安装包 22,675,894 字节，SHA256 为 `fe923d60d8f7edf27c2d25b52f9930554792c260e399969634868f0d77b68974`，与同批次的 .sha256 和 .json 一致。不同构建的文件哈希可能不同，请始终比对同一批次的文件。
+* 两次均有 Starlette TestClient 弃用警告和 PyInstaller 的 tzdata 隐式导入警告。本轮仅做独立构建验证，没有安装或卸载新生成的包。全新系统上的安装、升级和卸载继续待验收。
